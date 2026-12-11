@@ -1,0 +1,16 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: EugeneErg/workflows/.github/workflows/php-ci.yml@main
+    with:
+      extensions: mbstring
+      min-php: ''
