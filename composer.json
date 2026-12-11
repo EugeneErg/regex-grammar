@@ -1,0 +1,58 @@
+{
+  "name": "eugene-erg/regex-grammar",
+  "description": "Recursive PCRE patterns as parsers: (?(DEFINE)…), (?&name) and (?R) become a PEG grammar whose named groups are the nodes of a tree, checked against PCRE",
+  "type": "library",
+  "license": "MIT",
+  "autoload": {
+    "psr-4": {
+      "EugeneErg\\RegexGrammar\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "minimum-stability": "stable",
+  "require": {
+    "php": "^8.3",
+    "eugene-erg/peg-parser": "^1.0",
+    "eugene-erg/regular-expression": "^2.17"
+  },
+  "require-dev": {
+    "laravel/pint": "^1.32",
+    "phpstan/extension-installer": "^1.4",
+    "phpstan/phpstan": "^2.2",
+    "phpstan/phpstan-deprecation-rules": "^2.0",
+    "phpstan/phpstan-phpunit": "^2.1",
+    "phpstan/phpstan-strict-rules": "^2.1",
+    "phpunit/phpunit": "^12.5"
+  },
+  "config": {
+    "allow-plugins": {
+      "phpstan/extension-installer": true
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "lint": "pint --test",
+    "fix": "pint",
+    "analyse": "phpstan analyse --memory-limit=1G",
+    "test": "phpunit",
+    "coverage": "XDEBUG_MODE=coverage phpunit --coverage-text --coverage-filter src",
+    "check": [
+      "@lint",
+      "@analyse",
+      "@test"
+    ]
+  },
+  "keywords": [
+    "regex",
+    "pcre",
+    "recursion",
+    "parser",
+    "peg",
+    "grammar",
+    "parse-tree"
+  ]
+}
