@@ -10,19 +10,14 @@ use EugeneErg\PegParser\Parser;
 use EugeneErg\RegularExpression\Generation\StringGenerator;
 use EugeneErg\RegularExpression\RegularExpression;
 use EugeneErg\RegularExpression\RegularExpressionException;
-use EugeneErg\RegularExpression\Syntax\Nodes\Alternation;
-use EugeneErg\RegularExpression\Syntax\Nodes\Conditional;
-use EugeneErg\RegularExpression\Syntax\Nodes\Group;
-use EugeneErg\RegularExpression\Syntax\Nodes\Quantified;
-use EugeneErg\RegularExpression\Syntax\Nodes\Sequence;
 use EugeneErg\RegularExpression\Syntax\Nodes\Subroutine;
 use EugeneErg\RegularExpression\Syntax\Nodes\SyntaxNode;
+use EugeneErg\RegularExpression\Syntax\Transformer;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use Throwable;
 
 use function array_keys;
-use function array_map;
 use function preg_match;
 use function str_replace;
 use function strlen;
@@ -56,7 +51,7 @@ final class GrammarCheck
         for ($i = 0; $i < $samples; ++$i) {
             foreach ([false, true] as $near) {
                 try {
-                    $subject = $near ? $regex->generateNonMatching(generator: $generator) : $regex->generate(generator: $generator);
+                    $subject = $near ? $generator->generateNonMatching($regex) : $generator->generate($regex);
                 } catch (Throwable) {
                     continue;
                 }
@@ -90,49 +85,21 @@ final class GrammarCheck
     }
 
     /**
-     * The pattern matched whole: \A(?&whole)\z(?(DEFINE)(?<whole>…)), its group numbers kept.
+     * The pattern matched whole: \A(?&whole)\z(?(DEFINE)(?<whole>…)), its group numbers kept, (?R)
+     * calling the whole group.
      *
      * @throws RegularExpressionException
      */
     private static function whole(RegularExpression $regex): string
     {
-        $body = self::node($regex->syntaxTree()->body);
+        $tree = Transformer::transform(
+            $regex->syntaxTree(),
+            static fn (SyntaxNode $node): SyntaxNode => $node instanceof Subroutine && $node->group === 0 ? new Subroutine(self::WHOLE, $node->returns) : $node,
+            $regex->modifiers,
+        );
         $modifiers = str_replace(['x', 'A'], '', $regex->modifiers);
-        $pattern = '\\A(?&' . self::WHOLE . ')\\z(?(DEFINE)(?<' . self::WHOLE . '>' . $body . '))';
+        $pattern = '\\A(?&' . self::WHOLE . ')\\z(?(DEFINE)(?<' . self::WHOLE . '>' . $tree->body . '))';
 
         return (string) new RegularExpression($pattern, $modifiers);
-    }
-
-    /**
-     * The node with (?R) calling the whole group.
-     */
-    private static function node(SyntaxNode $node): SyntaxNode
-    {
-        return match (true) {
-            $node instanceof Subroutine && $node->group === 0 => new Subroutine(self::WHOLE, $node->returns),
-            $node instanceof Alternation => self::alternation($node),
-            $node instanceof Sequence => self::sequence($node),
-            $node instanceof Group => new Group($node->kind, self::alternation($node->body), $node->number, $node->name, $node->on, $node->off, $node->reset, $node->groups),
-            $node instanceof Quantified => new Quantified(self::node($node->node), $node->min, $node->max, $node->mode),
-            $node instanceof Conditional => new Conditional($node->condition instanceof Group ? self::group($node->condition) : $node->condition, self::alternation($node->body), $node->callout),
-            default => $node,
-        };
-    }
-
-    private static function alternation(Alternation $alternation): Alternation
-    {
-        return new Alternation(...array_map(self::sequence(...), $alternation->branches));
-    }
-
-    private static function sequence(Sequence $sequence): Sequence
-    {
-        return new Sequence(...array_map(self::node(...), $sequence->items));
-    }
-
-    private static function group(Group $group): Group
-    {
-        $node = self::node($group);
-
-        return $node instanceof Group ? $node : $group;
     }
 }

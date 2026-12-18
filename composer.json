@@ -17,7 +17,7 @@
   "require": {
     "php": "^8.3",
     "eugene-erg/peg-parser": "^1.0",
-    "eugene-erg/regular-expression": "^2.17"
+    "eugene-erg/regular-expression": "^3.0"
   },
   "require-dev": {
     "laravel/pint": "^1.32",
