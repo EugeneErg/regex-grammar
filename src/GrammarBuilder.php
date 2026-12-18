@@ -11,6 +11,7 @@ use EugeneErg\RegularExpression\RegularExpression;
 use EugeneErg\RegularExpression\RegularExpressionException;
 use EugeneErg\RegularExpression\Syntax\Nodes\Alternation;
 use EugeneErg\RegularExpression\Syntax\Nodes\Backreference;
+use EugeneErg\RegularExpression\Syntax\Nodes\ClassItem;
 use EugeneErg\RegularExpression\Syntax\Nodes\Conditional;
 use EugeneErg\RegularExpression\Syntax\Nodes\Group;
 use EugeneErg\RegularExpression\Syntax\Nodes\OptionSetting;
@@ -18,6 +19,7 @@ use EugeneErg\RegularExpression\Syntax\Nodes\Quantified;
 use EugeneErg\RegularExpression\Syntax\Nodes\Sequence;
 use EugeneErg\RegularExpression\Syntax\Nodes\Subroutine;
 use EugeneErg\RegularExpression\Syntax\Nodes\SyntaxNode;
+use EugeneErg\RegularExpression\Syntax\Walker;
 
 use function array_map;
 use function count;
@@ -75,7 +77,7 @@ final class GrammarBuilder
         }
 
         $refused = null;
-        Tree::has($tree->body, function (SyntaxNode $node) use (&$refused): bool {
+        Walker::any($tree->body, function (SyntaxNode|ClassItem $node) use (&$refused): bool {
             $refused ??= match (true) {
                 $node instanceof Backreference => sprintf('the backreference %s matches text found before, which a grammar cannot', $node),
                 $node instanceof Conditional && $node->condition !== 'DEFINE' => sprintf('the condition %s cannot be said in a grammar', $node),
@@ -119,7 +121,7 @@ final class GrammarBuilder
      */
     private function structural(SyntaxNode $node): bool
     {
-        return Tree::has($node, fn (SyntaxNode $item): bool => $item instanceof Subroutine
+        return Walker::any($node, fn (SyntaxNode|ClassItem $item): bool => $item instanceof Subroutine
             || ($item instanceof Group && $item->number !== null && isset($this->keys[$item->number]))
             || ($item instanceof Conditional && $item->condition === 'DEFINE'));
     }
@@ -260,7 +262,7 @@ final class GrammarBuilder
     private function define(Conditional $conditional): null
     {
         // (?(DEFINE)(?<a>…)(?<b>…)): its groups are rules and it matches nothing
-        Tree::has($conditional->body, function (SyntaxNode $node): bool {
+        Walker::any($conditional->body, function (SyntaxNode|ClassItem $node): bool {
             if ($node instanceof Group && $node->number !== null && isset($this->keys[$node->number])) {
                 $this->group($node);
             }
